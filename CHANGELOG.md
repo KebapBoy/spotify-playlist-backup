@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
 ### Added
 - `/healthz` on port 8000 answers with the state and the version of the app (`{"status": "ok", "version": "x.y.z"}`); it answers `503` with `unauthorized` until the one-time authorization is done and `failing` while the last run of any playlist failed. The container health check uses it.
 - Each archive run records its result per playlist in `status.json` in the data directory.

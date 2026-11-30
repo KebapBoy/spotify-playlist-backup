@@ -1,6 +1,6 @@
 [project]
 name = "spotify-playlist-backup"
-version = "0.1.0"
+version = "0.2.0"
 description = "Archives Spotify playlists on a schedule into dated private copies"
 readme = "README.md"
 license = "MIT"
