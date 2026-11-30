@@ -1,6 +1,6 @@
-# Example configuration for the Spotify Playlist Archiver.
-# Copy this file to config.yml in the data directory (mounted to /data in the
-# container) and adjust it to your playlists.
+# Example configuration for the Spotify Playlist Archiver, also used by the demo
+# and in development. Copy this file to config.yml in the data directory (mounted
+# to /data in the container) and adjust it to your playlists.
 #
 # NOTE: Spotify-generated playlists (Release Radar, Discover Weekly, Daily Mix, ...)
 # are not available through the Spotify API and can't be used as source_name.

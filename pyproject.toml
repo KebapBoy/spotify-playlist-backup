@@ -1,3 +1,36 @@
+[project]
+name = "spotify-playlist-backup"
+version = "0.1.0"
+description = "Archives Spotify playlists on a schedule into dated private copies"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = [
+    "apscheduler==3.11.3",
+    "pyyaml==6.0.3",
+    "spotipy==2.26.0",
+]
+
+[project.scripts]
+spotify-playlist-backup = "spotify_playlist_backup.app:main"
+spotify-playlist-backup-auth = "spotify_playlist_backup.auth:main"
+
+[dependency-groups]
+dev = [
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.5",
+    "types-pyyaml==6.0.12.20261113",
+]
+
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+# Only versions that have been out for two weeks
+exclude-newer = "2 weeks"
+
 [tool.ruff]
 line-length = 100
 target-version = "py314"
@@ -8,3 +41,16 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM"]
 [tool.ruff.format]
 indent-style = "space"
 quote-style = "double"
+
+[tool.mypy]
+files = ["src", "tests"]
+python_version = "3.14"
+strict = true
+
+[[tool.mypy.overrides]]
+# Neither ships type information
+module = ["apscheduler.*", "spotipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

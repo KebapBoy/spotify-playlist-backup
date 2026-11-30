@@ -1,0 +1,70 @@
+// Devcontainer: stage "dev" of the Dockerfile, the dev-kit feature (Claude Code with the shared
+// configuration, git, just, dev-kit) with Docker inside for just demo. Docker needs the runtime
+// sysbox-runc (Sysbox on the host): it keeps the container unprivileged.
+// Nothing starts when the container starts: Run and Debug (F5, .vscode/launch.json) installs the
+// dependencies (just install) and starts the app from the working tree with the debugger, /healthz
+// on port 8000.
+//
+// The host does not use this file or the Dockerfile from the repository: copy both to
+// ~/.config/dev-kit/spotify-playlist-backup/.devcontainer/ and open
+// ~/.config/dev-kit/spotify-playlist-backup in VS Code ("Reopen in Container"). The code lives in
+// the Docker volume spotify-playlist-backup-workspace, never on the host, and code in the container
+// cannot change how the host builds and starts it. Take changes to the two files over by hand,
+// after reading them (dev-kit-host diff spotify-playlist-backup shows them).
+{
+    "name": "spotify-playlist-backup",
+    // Runs on the host before the container starts (dev-kit-host from the dev-kit repository):
+    // copies your ~/.claude/CLAUDE.md to ~/.config/dev-kit/, clones the repository into the volume
+    // spotify-playlist-backup-workspace the first time, and warns if this file or the Dockerfile
+    // differs from the repository's
+    "initializeCommand": "~/.config/dev-kit/bin/dev-kit-host prepare spotify-playlist-backup git@github.com:KebapBoy/spotify-playlist-backup.git",
+    // The host's copy of the Dockerfile next to this file; the stage dev needs nothing else
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": ".",
+        "target": "dev"
+    },
+    "workspaceMount": "source=spotify-playlist-backup-workspace,target=/workspaces/spotify-playlist-backup,type=volume",
+    "workspaceFolder": "/workspaces/spotify-playlist-backup",
+    "remoteUser": "dev",
+    "runArgs": ["--runtime=sysbox-runc"],
+    "features": {
+        "ghcr.io/kebapboy/dev-kit/dev-kit:1": { "docker": true }
+    },
+    // From the host, read-only: your CLAUDE.md, the managed Claude Code settings and this
+    // repository's folder etc next to .devcontainer (deploy settings, deploy key, host keys)
+    "mounts": [
+        "source=${localEnv:HOME}/.config/dev-kit/CLAUDE.md,target=/var/lib/dev-kit/claude/CLAUDE.md,type=bind,readonly",
+        "source=${localEnv:HOME}/.config/dev-kit/claude-code,target=/etc/claude-code,type=bind,readonly",
+        "source=${localWorkspaceFolder}/etc,target=/etc/dev-kit,type=bind,readonly"
+    ],
+    // git fetches with the repository's read-only deploy key from etc (dev-kit-host prepare
+    // creates it); the forwarded SSH agent should hold only your signing key, so the container
+    // signs commits but cannot push: push from the host with dev-kit-host push
+    "remoteEnv": {
+        "GIT_SSH_COMMAND": "ssh -i /etc/dev-kit/deploy-key -o IdentitiesOnly=yes -o UserKnownHostsFile=/etc/dev-kit/known_hosts -o StrictHostKeyChecking=yes"
+    },
+    "forwardPorts": [8000],
+    "portsAttributes": {
+        "8000": { "label": "spotify-playlist-backup (working tree, /healthz)" },
+        "8080": { "label": "spotify-playlist-backup (demo, /healthz)", "onAutoForward": "silent" }
+    },
+    // Other ports stay in the container (e.g. those of a debugger): forward them by hand if needed
+    "otherPortsAttributes": { "onAutoForward": "ignore" },
+    // Only the settings for development; the dependencies are installed by just install
+    "postCreateCommand": "test -f .env || cp .env.example .env",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "ms-python.python",
+                "ms-python.debugpy",
+                "charliermarsh.ruff",
+                "editorconfig.editorconfig"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/home/dev/.venv/bin/python",
+                "python.testing.pytestEnabled": true
+            }
+        }
+    }
+}

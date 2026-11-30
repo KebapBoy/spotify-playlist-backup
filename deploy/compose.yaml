@@ -1,0 +1,37 @@
+# spotify-playlist-backup for a real installation, as a Dockhand git stack with the compose path
+# deploy/compose.yaml. Set the variables below in the stack's environment (keys and comments:
+# .env.example); the client secret reaches the app without being written to a file. The stack
+# follows main with auto-update off; "dev-kit deploy" deploys a release through the stack's
+# webhook.
+#
+# The app has no web interface, only /healthz, so there is no reverse proxy in front of it. The port
+# of /healthz is published so that the container health check's view can be read from outside
+# (dev-kit deploy waits for the new version there).
+services:
+    spotify-playlist-backup:
+        build:
+            context: ..
+            target: app
+        pull_policy: build
+        image: spotify-playlist-backup:local
+        restart: unless-stopped
+        environment:
+            TZ: ${TZ:-UTC}
+            SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID:?set SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID}
+            SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET:?set SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET}
+            SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI: ${SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI:?set SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI}
+            SPOTIFY_PLAYLIST_BACKUP_RUN_ON_STARTUP: ${SPOTIFY_PLAYLIST_BACKUP_RUN_ON_STARTUP:-false}
+        ports:
+            - ${SPOTIFY_PLAYLIST_BACKUP_PORT:?set SPOTIFY_PLAYLIST_BACKUP_PORT to the port for /healthz}:8000
+        volumes:
+            # config.yml, the Spotify token and status.json; writable by UID 1000
+            - ${SPOTIFY_PLAYLIST_BACKUP_DATA_DIR:?set SPOTIFY_PLAYLIST_BACKUP_DATA_DIR to the data directory}:/data
+        # Hardening: read-only image (state only in /data, scratch in /tmp), no capabilities,
+        # no gaining privileges
+        read_only: true
+        tmpfs:
+            - /tmp
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true

@@ -1,14 +1,36 @@
+# Demo: spotify-playlist-backup with the sample config.yml from docs/sample, /healthz at
+# http://127.0.0.1:8080/healthz. Run "just demo"; other port: DEMO_PORT=18080. The demo needs
+# your Spotify app's credentials in .env (see .env.example; without them it stops with a message
+# naming them) and the one-time authorization, after which it archives into your account:
+# docker compose exec spotify-playlist-backup spotify-playlist-backup-auth
+# The data lives in the volume "data"; "docker compose down -v" starts afresh. For a real
+# installation see deploy/compose.yaml.
+name: spotify-playlist-backup-demo
+
 services:
     spotify-playlist-backup:
         build: .
-        image: spotify-playlist-backup:latest
-        restart: unless-stopped
+        image: spotify-playlist-backup:demo
         environment:
-            TZ: ${TZ}
-            SPOTIFY_CLIENT_ID: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID}
-            SPOTIFY_CLIENT_SECRET: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET}
-            SPOTIFY_REDIRECT_URI: ${SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI}
-            RUN_ON_STARTUP: ${SPOTIFY_PLAYLIST_BACKUP_RUN_ON_STARTUP:-false}
+            TZ: Europe/Berlin
+            SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID:-}
+            SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET:-}
+            SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI: ${SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI:-}
+        ports:
+            - 127.0.0.1:${DEMO_PORT:-8080}:8000
         volumes:
-            # holds config.yml, the Spotify token and status.json; must be writable by uid 1000
-            - ${SPOTIFY_PLAYLIST_BACKUP_DATA_DIR:-./data}:/data
+            - data:/data
+        depends_on:
+            seed:
+                condition: service_completed_successfully
+
+    # Copies the sample config.yml into the volume once
+    seed:
+        image: spotify-playlist-backup:demo
+        entrypoint: ["sh", "-c", "test -e /data/config.yml || cp /sample/config.yml /data/"]
+        volumes:
+            - ./docs/sample:/sample:ro
+            - data:/data
+
+volumes:
+    data:

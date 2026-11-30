@@ -1,40 +1,37 @@
 # Changelog
 
-All notable changes to this project are documented here.
-Format based on [Keep a Changelog](https://keepachangelog.com/).
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Removed
-- The `SPOTIFY_AUTH_ONLY` environment variable and the auth-only mode of `app.py`.
-
 ### Added
-- Each archive run records its result in `/data/status.json`; the container healthcheck reports unhealthy while the last run of any job failed, and healthy again after that job succeeds.
-
-### Fixed
-- An empty config (`playlists:` without entries, or an empty `config.yml`) crashed the app and sent the container into a restart loop. It now logs that there is nothing to archive and keeps running.
-- `auth.py` failed with `No module named 'spotipy'` when run from a root shell (as some terminals, including Dockhand's, open one). Python packages are now installed system-wide in the image, and `auth.py` drops to the app user (uid 1000) so the token file is owned by the user the app runs as.
+- `/healthz` on port 8000 answers with the state and the version of the app (`{"status": "ok", "version": "x.y.z"}`); it answers `503` with `unauthorized` until the one-time authorization is done and `failing` while the last run of any playlist failed. The container health check uses it.
+- Each archive run records its result per playlist in `status.json` in the data directory.
 
 ### Changed
+- **Breaking:** The compose file for an installation is now `deploy/compose.yaml` (for a git stack, set its compose path to it); the `compose.yaml` in the root is a demo with a sample configuration (`just demo`). `deploy/compose.yaml` publishes `/healthz` on the port `SPOTIFY_PLAYLIST_BACKUP_PORT`, which has to be set, and requires `SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID`, `SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET`, `SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI` and `SPOTIFY_PLAYLIST_BACKUP_DATA_DIR`. It runs the container with a read-only file system, without capabilities and without gaining privileges.
+- **Breaking:** Authorization is a command of its own, run where the app runs: `docker exec -it <container> spotify-playlist-backup-auth`. Without a token the app logs instructions and waits; once the token exists it continues on its own (startup archive, then the schedules). From a root shell, as some terminals (Dockhand's, for one) open, the command switches to UID 1000 where it may, and otherwise says how to run it as UID 1000.
+- The configuration is no longer part of the image or the compose file: `config.yml` is read from the data directory (`/data` in the container, a bind mount of `SPOTIFY_PLAYLIST_BACKUP_DATA_DIR`), which also holds the Spotify token and `status.json` and must be writable by UID 1000. The example is `docs/sample/config.yml`; a missing `config.yml` fails with a message explaining how to create it.
+- The image contains the application and builds straight from the repository. It runs Python 3.14 with pinned dependencies as the user `spotify-playlist-backup` (UID 1000).
+- Missing Spotify credentials fail with a message naming the variables to set.
 - Warns at startup when a configured `source_name` looks like a Spotify-generated playlist, which the Spotify API doesn't provide (see README); the "Source playlist not found" error carries the same note.
-- `config.example.yml` uses a collaborative and a followed public playlist as examples and carries a short note about the limitation.
-- Missing Spotify credentials now fail with a message naming the variables to set, instead of a spotipy error about unrelated variable names.
-- Authorization is now a separate script, `auth.py`, run inside the running container (`docker exec -it <container> python /app/auth.py`). Without a token the app logs instructions and waits; once the token exists it continues on its own (startup archive, then scheduler). The healthcheck reports unhealthy until a token exists.
-- The host path of the data directory is configurable via `SPOTIFY_PLAYLIST_BACKUP_DATA_DIR` (default `./data`), so the shipped compose file can be deployed unchanged, e.g. as a git stack.
-- The healthcheck now lives in the image (`HEALTHCHECK` in the Dockerfile, script in `healthcheck.py`) instead of the compose file.
-- `app.py` is now baked into the image (`COPY` in the Dockerfile) instead of being mounted via compose `configs`, so the image can be built straight from a git URL.
-- The configuration is no longer part of the image or the compose file: `config.yml` is read from `/data/config.yml`, i.e. from the mounted data directory (a bind mount, `./data` in the shipped compose file, instead of a named volume). The Spotify token and `status.json` live there as well. The directory must be writable by uid 1000.
-- The example configuration is now `config.example.yml`; `data/` is git-ignored so personal playlists and tokens are not committed.
-- A missing `/data/config.yml` now fails with a message explaining how to create it.
-- "Source playlist not found" now reports how many playlists the library contains and the closest matching names, to make name typos and missing library entries easy to diagnose.
+- "Source playlist not found" reports how many playlists the library contains and the closest matching names, to make name typos and missing library entries easy to diagnose.
 - Source playlist lookup prefers playlists you own; followed playlists of other users are used only when no owned playlist has that name. An ambiguity error is raised only within the chosen group.
 - The "archive already exists" check only considers your own playlists, so a followed playlist with the target name no longer causes a run to be skipped.
 - Local files in a source playlist are skipped instead of making the run fail. They are logged as "artist - title" and listed in the archive playlist's description (truncated to Spotify's 300 character limit). `{track_count}` counts only the tracks that were actually archived.
 - Restart policy is now `unless-stopped` (was `no`).
 
+### Removed
+- The `SPOTIFY_AUTH_ONLY` environment variable and the auth-only mode.
+
 ### Fixed
+- The container stops right away on `docker stop` instead of being killed after 10 seconds.
+- An empty config (`playlists:` without entries, or an empty `config.yml`) crashed the app and sent the container into a restart loop. It now logs that there is nothing to archive and keeps running.
 - `config.yml` comments documented a default `hour` of 8 for daily and weekly jobs; the actual default is 0.
-- Typos ("archieve") in log messages; removed unused `import sys`.
+- Typos ("archieve") in log messages.
 - A failing playlist during the `RUN_ON_STARTUP` run no longer aborts the remaining playlists or prevents the scheduler from starting; the error is logged with a traceback.
 
 ## [0.1.0] - 2026-11-01
