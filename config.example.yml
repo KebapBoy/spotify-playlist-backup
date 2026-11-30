@@ -9,10 +9,10 @@
 # Structure:
 #
 # playlists:
-#   - source_name: "<source playlist name>"
-#     schedule: "<interval>"
-#     ... additional parameters depending on schedule
-#     target_name: "<template for target playlist name>"
+#     - source_name: "<source playlist name>"
+#       schedule: "<interval>"
+#       ... additional parameters depending on schedule
+#       target_name: "<template for target playlist name>"
 #
 # Fields in detail:
 #
@@ -65,12 +65,12 @@
 # Example:
 #
 # playlists:
-#   - source_name: "Friends Road Trip"
-#     schedule: weekly
-#     day_of_week: mon
-#     hour: 8
-#     minute: 0
-#     target_name: "{date:%d.%m.%y} - {source_name}"
+#     - source_name: "Friends Road Trip"
+#       schedule: weekly
+#       day_of_week: mon
+#       hour: 8
+#       minute: 0
+#       target_name: "{date:%d.%m.%y} - {source_name}"
 #
 # Notes:
 #
@@ -80,18 +80,18 @@
 # - Spotify playlist folders are not supported by the API and must be managed manually.
 
 playlists:
-  # collaborative playlist
-  - source_name: "Friends Road Trip"
-    schedule: weekly
-    day_of_week: mon
-    hour: 6
-    minute: 0
-    target_name: "{date:%d.%m.%y} - {source_name}"
+    # collaborative playlist
+    - source_name: "Friends Road Trip"
+      schedule: weekly
+      day_of_week: mon
+      hour: 6
+      minute: 0
+      target_name: "{date:%d.%m.%y} - {source_name}"
 
-  # public playlist of another user that you follow
-  - source_name: "Indie Finds"
-    schedule: monthly
-    day: 1
-    hour: 6
-    minute: 0
-    target_name: "{date:%Y-%m} - {source_name}"
+    # public playlist of another user that you follow
+    - source_name: "Indie Finds"
+      schedule: monthly
+      day: 1
+      hour: 6
+      minute: 0
+      target_name: "{date:%Y-%m} - {source_name}"

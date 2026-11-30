@@ -4,10 +4,10 @@ import os
 import re
 import time
 import traceback
-import yaml
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import yaml
 from apscheduler.schedulers.blocking import BlockingScheduler
 
 from spotify_auth import has_token, spotify_client
@@ -18,18 +18,25 @@ STATUS_PATH = "/data/status.json"
 
 # Spotify doesn't expose its own generated playlists through the Web API (see README)
 UNSUPPORTED_SOURCES = (
-    "discover weekly", "release radar", "dein mix der woche", "mix der woche",
-    "on repeat", "repeat rewind", "time capsule",
+    "discover weekly",
+    "release radar",
+    "dein mix der woche",
+    "mix der woche",
+    "on repeat",
+    "repeat rewind",
+    "time capsule",
 )
 UNSUPPORTED_NOTE = (
     "Spotify-generated playlists (Release Radar, Discover Weekly, Daily Mix, ...) "
     "aren't available through the Spotify API and can't be archived."
 )
 
+
 def looks_unsupported(name):
     lowered = name.strip().lower()
 
     return lowered in UNSUPPORTED_SOURCES or lowered.startswith("daily mix")
+
 
 def wait_for_token():
     if has_token():
@@ -44,7 +51,7 @@ def wait_for_token():
                 "    docker exec -it <container> python /app/auth.py\n"
                 "(in Dockhand: open the container's terminal and run: python /app/auth.py)\n"
                 "Waiting for the token...",
-                flush=True
+                flush=True,
             )
 
         time.sleep(10)
@@ -52,12 +59,16 @@ def wait_for_token():
 
     print("Spotify token found, continuing.", flush=True)
 
+
 def load_config():
     try:
         with open(CONFIG_PATH, "r", encoding="utf-8") as file:
             return yaml.safe_load(file)
     except FileNotFoundError:
-        raise RuntimeError(f"Config not found: {CONFIG_PATH}. Copy config.example.yml into the data directory as config.yml.")
+        raise RuntimeError(
+            f"Config not found: {CONFIG_PATH}. Copy config.example.yml into the data directory as config.yml."
+        )
+
 
 def get_all_user_playlists(sp):
     playlists = []
@@ -69,18 +80,24 @@ def get_all_user_playlists(sp):
 
     return playlists
 
+
 def is_owned(playlist, user_id):
     return playlist["owner"]["id"] == user_id
+
 
 def find_playlist_by_name(playlists, name, user_id):
     matches = [playlist for playlist in playlists if playlist["name"] == name]
 
     if not matches:
-        similar = difflib.get_close_matches(name, [playlist["name"] for playlist in playlists], n=5, cutoff=0.4)
+        similar = difflib.get_close_matches(
+            name, [playlist["name"] for playlist in playlists], n=5, cutoff=0.4
+        )
         hint = f" Similar names: {similar}." if similar else ""
         note = f" {UNSUPPORTED_NOTE}" if looks_unsupported(name) else ""
 
-        raise RuntimeError(f"Source playlist not found: {name} ({len(playlists)} playlists in library).{hint}{note}")
+        raise RuntimeError(
+            f"Source playlist not found: {name} ({len(playlists)} playlists in library).{hint}{note}"
+        )
 
     # prefer own playlists; playlists of other users that you follow are the fallback
     owned_matches = [playlist for playlist in matches if is_owned(playlist, user_id)]
@@ -91,17 +108,19 @@ def find_playlist_by_name(playlists, name, user_id):
 
     return candidates[0]
 
+
 def playlist_exists(playlists, name, user_id):
-    return any(
-        playlist["name"] == name and is_owned(playlist, user_id)
-        for playlist in playlists
-    )
+    return any(playlist["name"] == name and is_owned(playlist, user_id) for playlist in playlists)
+
 
 def describe_track(track):
-    artists = ", ".join(artist["name"] for artist in track.get("artists") or [] if artist.get("name"))
+    artists = ", ".join(
+        artist["name"] for artist in track.get("artists") or [] if artist.get("name")
+    )
     name = track.get("name") or "Unknown title"
 
     return f"{artists} - {name}" if artists else name
+
 
 def get_track_uris(sp, playlist_id):
     uris = []
@@ -109,7 +128,7 @@ def get_track_uris(sp, playlist_id):
     result = sp.playlist_items(
         playlist_id,
         additional_types=("track",),
-        fields="items(track(uri,type,name,artists(name))),next"
+        fields="items(track(uri,type,name,artists(name))),next",
     )
 
     while result:
@@ -126,6 +145,7 @@ def get_track_uris(sp, playlist_id):
 
     return uris, local_tracks
 
+
 def render_local_tracks_description(local_tracks):
     description = f"Skipped {len(local_tracks)} local file(s): " + "; ".join(local_tracks)
 
@@ -134,6 +154,7 @@ def render_local_tracks_description(local_tracks):
         description = description[:299] + "…"
 
     return description
+
 
 def render_name(template, source_name, track_count):
     now = datetime.now(TIMEZONE)
@@ -144,17 +165,14 @@ def render_name(template, source_name, track_count):
 
     name = re.sub(r"\{date:([^}]+)\}", replace_date, template)
 
-    return (
-        name
-        .replace("{source_name}", source_name)
-        .replace("{track_count}", str(track_count))
-    )
+    return name.replace("{source_name}", source_name).replace("{track_count}", str(track_count))
+
 
 def record_status(source_name, ok, error=None):
     try:
         with open(STATUS_PATH, "r", encoding="utf-8") as file:
             status = json.load(file)
-    except (OSError, ValueError):
+    except OSError, ValueError:
         status = {}
 
     status[source_name] = {
@@ -166,6 +184,7 @@ def record_status(source_name, ok, error=None):
     with open(STATUS_PATH, "w", encoding="utf-8") as file:
         json.dump(status, file, indent=2)
 
+
 def run_archive(job_config):
     source_name = job_config["source_name"]
 
@@ -176,6 +195,7 @@ def run_archive(job_config):
         raise
 
     record_status(source_name, True)
+
 
 def archive_playlist(job_config):
     source_name = job_config["source_name"]
@@ -195,26 +215,17 @@ def archive_playlist(job_config):
         raise RuntimeError(f"Source playlist doesn't contain any tracks: {source_name}")
 
     target_name = render_name(
-        template=target_template,
-        source_name=source_name,
-        track_count=len(track_uris)
+        template=target_template, source_name=source_name, track_count=len(track_uris)
     )
 
     if playlist_exists(playlists, target_name, user_id):
         print(f"Archive playlist already exists: {target_name}")
         return
 
-    archive_playlist_result = sp.user_playlist_create(
-        user=user_id,
-        name=target_name,
-        public=False
-    )
+    archive_playlist_result = sp.user_playlist_create(user=user_id, name=target_name, public=False)
 
     for i in range(0, len(track_uris), 100):
-        sp.playlist_add_items(
-            archive_playlist_result["id"],
-            track_uris[i:i + 100]
-        )
+        sp.playlist_add_items(archive_playlist_result["id"], track_uris[i : i + 100])
 
     if local_tracks:
         print(f"Skipped {len(local_tracks)} local file(s) in {source_name}:")
@@ -222,11 +233,11 @@ def archive_playlist(job_config):
             print(f"  {local_track}")
 
         sp.playlist_change_details(
-            archive_playlist_result["id"],
-            description=render_local_tracks_description(local_tracks)
+            archive_playlist_result["id"], description=render_local_tracks_description(local_tracks)
         )
 
     print(f"Archived playlist: {target_name}, Tracks: {len(track_uris)}")
+
 
 def add_schedule(scheduler, playlist_config):
     schedule = playlist_config["schedule"]
@@ -243,7 +254,7 @@ def add_schedule(scheduler, playlist_config):
             trigger="cron",
             hour=playlist_config.get("hour", 0),
             minute=playlist_config.get("minute", 0),
-            **common_args
+            **common_args,
         )
 
     elif schedule == "weekly":
@@ -252,7 +263,7 @@ def add_schedule(scheduler, playlist_config):
             day_of_week=playlist_config.get("day_of_week", "mon"),
             hour=playlist_config.get("hour", 0),
             minute=playlist_config.get("minute", 0),
-            **common_args
+            **common_args,
         )
 
     elif schedule == "monthly":
@@ -261,11 +272,12 @@ def add_schedule(scheduler, playlist_config):
             day=playlist_config.get("day", 1),
             hour=playlist_config.get("hour", 0),
             minute=playlist_config.get("minute", 0),
-            **common_args
+            **common_args,
         )
 
     else:
         raise RuntimeError(f"Unknown schedule interval: {schedule}")
+
 
 def main():
     config = load_config()
@@ -281,11 +293,17 @@ def main():
     print("Running Spotify Playlist Archiver.")
 
     if not playlists:
-        print(f"No playlists configured in {CONFIG_PATH}; nothing to archive. Add playlists and restart the container.", flush=True)
+        print(
+            f"No playlists configured in {CONFIG_PATH}; nothing to archive. Add playlists and restart the container.",
+            flush=True,
+        )
 
     for playlist_config in playlists:
         if looks_unsupported(playlist_config["source_name"]):
-            print(f"WARNING: \"{playlist_config['source_name']}\" will most likely fail. {UNSUPPORTED_NOTE}", flush=True)
+            print(
+                f'WARNING: "{playlist_config["source_name"]}" will most likely fail. {UNSUPPORTED_NOTE}',
+                flush=True,
+            )
 
     wait_for_token()
 
@@ -298,6 +316,7 @@ def main():
                 traceback.print_exc()
 
     scheduler.start()
+
 
 if __name__ == "__main__":
     main()

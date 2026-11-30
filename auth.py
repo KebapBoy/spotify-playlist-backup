@@ -9,6 +9,7 @@ from spotify_auth import has_token, spotify_client
 
 APP_USER = "appuser"
 
+
 def drop_privileges():
     # some terminals open a root shell; the token must belong to the app user
     if os.geteuid() != 0:
@@ -22,6 +23,7 @@ def drop_privileges():
 
     os.environ["HOME"] = user.pw_dir
 
+
 def main():
     drop_privileges()
 
@@ -33,6 +35,7 @@ def main():
     user = spotify_client().current_user()
 
     print(f"Authenticated as: {user['display_name']} ({user['id']})", flush=True)
+
 
 if __name__ == "__main__":
     main()

@@ -1,14 +1,14 @@
 services:
-  spotify-playlist-backup:
-    build: .
-    image: spotify-playlist-backup:latest
-    restart: unless-stopped
-    environment:
-      TZ: ${TZ}
-      SPOTIFY_CLIENT_ID: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID}
-      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET}
-      SPOTIFY_REDIRECT_URI: ${SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI}
-      RUN_ON_STARTUP: ${SPOTIFY_PLAYLIST_BACKUP_RUN_ON_STARTUP:-false}
-    volumes:
-      # holds config.yml, the Spotify token and status.json; must be writable by uid 1000
-      - ${SPOTIFY_PLAYLIST_BACKUP_DATA_DIR:-./data}:/data
+    spotify-playlist-backup:
+        build: .
+        image: spotify-playlist-backup:latest
+        restart: unless-stopped
+        environment:
+            TZ: ${TZ}
+            SPOTIFY_CLIENT_ID: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_ID}
+            SPOTIFY_CLIENT_SECRET: ${SPOTIFY_PLAYLIST_BACKUP_CLIENT_SECRET}
+            SPOTIFY_REDIRECT_URI: ${SPOTIFY_PLAYLIST_BACKUP_REDIRECT_URI}
+            RUN_ON_STARTUP: ${SPOTIFY_PLAYLIST_BACKUP_RUN_ON_STARTUP:-false}
+        volumes:
+            # holds config.yml, the Spotify token and status.json; must be writable by uid 1000
+            - ${SPOTIFY_PLAYLIST_BACKUP_DATA_DIR:-./data}:/data

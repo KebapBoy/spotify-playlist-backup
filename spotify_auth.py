@@ -7,6 +7,7 @@ TOKEN_PATH = "/data/.spotify-token"
 
 REQUIRED_ENV = ("SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REDIRECT_URI")
 
+
 def auth_manager():
     missing = [name for name in REQUIRED_ENV if not os.environ.get(name)]
 
@@ -28,11 +29,13 @@ def auth_manager():
             "playlist-modify-public"
         ),
         cache_path=TOKEN_PATH,
-        open_browser=False
+        open_browser=False,
     )
+
 
 def spotify_client():
     return spotipy.Spotify(auth_manager=auth_manager())
+
 
 def has_token():
     return auth_manager().cache_handler.get_cached_token() is not None

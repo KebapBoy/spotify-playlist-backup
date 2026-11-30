@@ -24,12 +24,12 @@ Start from [config.example.yml](config.example.yml), which also documents every 
 
 ```yaml
 playlists:
-  - source_name: "Friends Road Trip"
-    schedule: weekly
-    day_of_week: mon
-    hour: 6
-    minute: 0
-    target_name: "{date:%d.%m.%y} - {source_name}"
+    - source_name: "Friends Road Trip"
+      schedule: weekly
+      day_of_week: mon
+      hour: 6
+      minute: 0
+      target_name: "{date:%d.%m.%y} - {source_name}"
 ```
 
 | Field | Applies to | Default | Notes |
@@ -67,10 +67,10 @@ To use the image from another compose file (e.g. a stack manager), build straigh
 
 ```yaml
 services:
-  spotify-playlist-backup:
-    build: https://github.com/<user>/spotify-playlist-backup.git#main
-    volumes:
-      - /path/to/data:/data
+    spotify-playlist-backup:
+        build: https://github.com/<user>/spotify-playlist-backup.git#main
+        volumes:
+            - /path/to/data:/data
 ```
 
 The image contains only the application code; configuration and state stay in the data directory.
