@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-01
+
 ### Fixed
 - A failed run of a playlist that was later removed from `config.yml` kept `/healthz` at `failing` for good. At startup the app now drops the results of playlists no longer configured from `status.json`.
 
