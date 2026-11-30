@@ -8,6 +8,7 @@ from spotify_playlist_backup.archive import (
     find_playlist_by_name,
     looks_unsupported,
     playlist_exists,
+    prune_status,
     record_status,
     render_local_tracks_description,
     render_name,
@@ -131,3 +132,30 @@ def test_record_status_keeps_other_playlists(data_dir: DataDir) -> None:
     assert [path.name for path in data_dir.path.iterdir()] == ["status.json"]
     assert status["A"]["ok"] is True
     assert status["B"] == {"ok": False, "time": status["B"]["time"], "error": "boom"}
+
+
+def test_prune_status_drops_playlists_no_longer_configured(data_dir: DataDir) -> None:
+    record_status(data_dir, "A", True)
+    record_status(data_dir, "B", False, "boom")
+
+    assert prune_status(data_dir, ["A"]) == 1
+
+    assert list(json.loads(data_dir.status.read_text())) == ["A"]
+
+
+def test_prune_status_without_playlists_empties_it(data_dir: DataDir) -> None:
+    record_status(data_dir, "B", False, "boom")
+
+    assert prune_status(data_dir, []) == 1
+
+    assert json.loads(data_dir.status.read_text()) == {}
+
+
+def test_prune_status_leaves_a_missing_or_unreadable_file_alone(data_dir: DataDir) -> None:
+    assert prune_status(data_dir, ["A"]) == 0
+    assert not data_dir.status.exists()
+
+    data_dir.status.write_text("{not json")
+
+    assert prune_status(data_dir, ["A"]) == 0
+    assert data_dir.status.read_text() == "{not json"

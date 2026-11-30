@@ -10,7 +10,12 @@ from typing import Any
 import yaml
 from apscheduler.schedulers.blocking import BlockingScheduler
 
-from spotify_playlist_backup.archive import UNSUPPORTED_NOTE, looks_unsupported, run_archive
+from spotify_playlist_backup.archive import (
+    UNSUPPORTED_NOTE,
+    looks_unsupported,
+    prune_status,
+    run_archive,
+)
 from spotify_playlist_backup.health import serve_in_background
 from spotify_playlist_backup.settings import DataDir, http_address, run_on_startup, timezone
 from spotify_playlist_backup.spotify_auth import has_token
@@ -93,6 +98,10 @@ def main() -> None:
 
     data_dir = DataDir.from_env()
     playlists = load_playlists(data_dir)
+
+    dropped = prune_status(data_dir, [playlist["source_name"] for playlist in playlists])
+    if dropped:
+        print(f"Dropped {dropped} result(s) of playlists no longer configured.", flush=True)
 
     scheduler = BlockingScheduler(timezone=str(timezone()))
 

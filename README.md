@@ -78,9 +78,9 @@ Keys, comments and example values: [.env.example](.env.example).
 
 ## Monitoring
 
-Each archive run writes its result (`ok`, time, error) per playlist to `status.json` in the data directory.
+Each archive run writes its result (`ok`, time, error) per playlist to `status.json` in the data directory. At startup, results of playlists no longer in `config.yml` are dropped.
 
-`/healthz` (port 8000 in the container) answers with the state and the version of the app, e.g. `{"status": "ok", "version": "0.2.0"}`. It answers `503` with the status `unauthorized` until the one-time authorization is done, and `failing` while the most recent run of any playlist failed, until that playlist succeeds again. The container's health check uses it, so failures show up in Docker and stack managers. The container restarts automatically (`unless-stopped`). No notifications are sent.
+`/healthz` (port 8000 in the container) answers with the state and the version of the app, e.g. `{"status": "ok", "version": "0.2.0"}`. It answers `503` with the status `unauthorized` until the one-time authorization is done, and `failing` while the most recent run of any playlist failed, until that playlist succeeds again or is removed from `config.yml` and the app restarts. The container's health check uses it, so failures show up in Docker and stack managers. The container restarts automatically (`unless-stopped`). No notifications are sent.
 
 ## Demo
 

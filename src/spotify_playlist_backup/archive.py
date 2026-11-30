@@ -142,25 +142,50 @@ def render_name(template: str, source_name: str, track_count: int, now: datetime
     return name.replace("{source_name}", source_name).replace("{track_count}", str(track_count))
 
 
+def read_status(data_dir: DataDir) -> dict[str, Any]:
+    try:
+        with open(data_dir.status, encoding="utf-8") as file:
+            status = json.load(file)
+    except OSError, ValueError:
+        return {}
+
+    return status if isinstance(status, dict) else {}
+
+
+def write_status(data_dir: DataDir, status: dict[str, Any]) -> None:
+    # written next to it and renamed, so /healthz never reads half a file
+    temporary = data_dir.status.with_name(data_dir.status.name + ".tmp")
+    with open(temporary, "w", encoding="utf-8") as file:
+        json.dump(status, file, indent=2)
+    os.replace(temporary, data_dir.status)
+
+
 def record_status(data_dir: DataDir, source_name: str, ok: bool, error: str | None = None) -> None:
     with STATUS_LOCK:
-        try:
-            with open(data_dir.status, encoding="utf-8") as file:
-                status = json.load(file)
-        except OSError, ValueError:
-            status = {}
-
+        status = read_status(data_dir)
         status[source_name] = {
             "ok": ok,
             "time": datetime.now(timezone()).isoformat(timespec="seconds"),
             "error": error,
         }
+        write_status(data_dir, status)
 
-        # written next to it and renamed, so /healthz never reads half a file
-        temporary = data_dir.status.with_name(data_dir.status.name + ".tmp")
-        with open(temporary, "w", encoding="utf-8") as file:
-            json.dump(status, file, indent=2)
-        os.replace(temporary, data_dir.status)
+
+def prune_status(data_dir: DataDir, source_names: list[str]) -> int:
+    """Drops the results of playlists that are no longer configured, so an old failure doesn't
+    keep /healthz failing for good. Returns how many were dropped."""
+    with STATUS_LOCK:
+        if not data_dir.status.exists():
+            return 0
+
+        status = read_status(data_dir)
+        kept = {name: result for name, result in status.items() if name in source_names}
+        dropped = len(status) - len(kept)
+
+        if dropped:
+            write_status(data_dir, kept)
+
+        return dropped
 
 
 def run_archive(data_dir: DataDir, job_config: dict[str, Any]) -> None:
